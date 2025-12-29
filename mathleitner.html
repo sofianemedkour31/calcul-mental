@@ -1,0 +1,2996 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathLeitner - Calcul Mental</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Application de calcul mental avec révision espacée pour automatiser les tables de multiplication">
+    <meta name="theme-color" content="#2d5a3d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MathLeitner">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="./manifest.json">
+    
+    <!-- Icônes pour iOS -->
+    <link rel="apple-touch-icon" sizes="152x152" href="./icons/icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192x192.png">
+    
+    <!-- Icône standard -->
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512x512.png">
+    
+    <!-- Splash screens iOS (optionnel mais recommandé) -->
+    <link rel="apple-touch-startup-image" href="./icons/icon-512x512.png">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Palette inspirée cahier d'écolier avec touches naturelles */
+            --primary: #2d5a3d;
+            --primary-light: #4a8c5f;
+            --secondary: #d97236;
+            --accent: #e8b84d;
+            --success: #6eb87f;
+            --error: #d95d4f;
+            --warning: #e89c3d;
+            
+            --bg-paper: #fffef7;
+            --bg-lines: rgba(45, 90, 61, 0.08);
+            --text-main: #2c3e3b;
+            --text-light: #6b7a77;
+            --shadow-soft: rgba(45, 90, 61, 0.12);
+            
+            /* Spacing system */
+            --space-xs: 0.5rem;
+            --space-sm: 1rem;
+            --space-md: 1.5rem;
+            --space-lg: 2.5rem;
+            --space-xl: 4rem;
+            
+            /* Animation timing */
+            --ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: 
+                repeating-linear-gradient(
+                    transparent,
+                    transparent 29px,
+                    var(--bg-lines) 29px,
+                    var(--bg-lines) 30px
+                ),
+                var(--bg-paper);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: var(--space-lg) var(--space-md);
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Effet de marge à gauche comme un cahier */
+        body::before {
+            content: '';
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 60px;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                rgba(233, 156, 61, 0.15) 0%,
+                rgba(233, 156, 61, 0.08) 50%,
+                transparent 100%
+            );
+            border-right: 2px solid rgba(233, 156, 61, 0.3);
+            z-index: 0;
+        }
+        
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            padding-left: 40px;
+        }
+        
+        /* Header avec effet "tampon encreur" */
+        .app-header {
+            text-align: center;
+            margin-bottom: var(--space-xl);
+            animation: slideDown 0.6s var(--ease-bounce);
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px) rotate(-2deg);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) rotate(0deg);
+            }
+        }
+        
+        .app-title {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 700;
+            color: var(--primary);
+            text-shadow: 3px 3px 0 rgba(232, 184, 77, 0.4);
+            letter-spacing: -0.02em;
+            margin-bottom: var(--space-sm);
+            position: relative;
+            display: inline-block;
+        }
+        
+        .app-title::after {
+            content: '×÷+=';
+            position: absolute;
+            right: -60px;
+            top: -10px;
+            font-size: 1.5rem;
+            color: var(--secondary);
+            opacity: 0.6;
+            transform: rotate(15deg);
+        }
+        
+        .app-subtitle {
+            font-family: 'Crimson Pro', serif;
+            font-style: italic;
+            font-size: 1.2rem;
+            color: var(--text-light);
+            font-weight: 400;
+        }
+        
+        /* Cards avec effet cahier déchiré */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: var(--space-lg);
+            margin-bottom: var(--space-md);
+            box-shadow: 
+                0 2px 8px var(--shadow-soft),
+                0 8px 24px rgba(45, 90, 61, 0.06);
+            border: 2px solid rgba(45, 90, 61, 0.1);
+            position: relative;
+            transition: all 0.3s var(--ease-smooth);
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 4px 12px var(--shadow-soft),
+                0 12px 32px rgba(45, 90, 61, 0.1);
+        }
+        
+        /* Effet post-it pour les petites notes */
+        .card.note {
+            background: linear-gradient(135deg, #fff9e6 0%, #fff5d6 100%);
+            border: none;
+            box-shadow: 
+                0 4px 6px rgba(217, 114, 54, 0.15),
+                inset 0 -2px 4px rgba(217, 114, 54, 0.08);
+            transform: rotate(-0.5deg);
+        }
+        
+        .card.note:hover {
+            transform: rotate(0deg) translateY(-2px);
+        }
+        
+        /* Boutons avec style crayon/surligneur */
+        button {
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            padding: var(--space-sm) var(--space-md);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s var(--ease-bounce);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        button:active {
+            transform: scale(0.96);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--secondary) 0%, #e89c3d 100%);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #8dcf9b 100%);
+            color: white;
+        }
+        
+        .btn-outline {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        /* Inputs avec effet crayon */
+        input[type="text"],
+        input[type="number"],
+        input[type="password"],
+        select {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.1rem;
+            padding: var(--space-sm) var(--space-md);
+            border: 2px solid var(--bg-lines);
+            border-radius: 8px;
+            background: white;
+            color: var(--text-main);
+            transition: all 0.3s var(--ease-smooth);
+            width: 100%;
+        }
+        
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(45, 90, 61, 0.1);
+        }
+        
+        /* Grille responsive */
+        .grid {
+            display: grid;
+            gap: var(--space-md);
+        }
+        
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+        
+        .grid-3 {
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+        
+        /* Écrans spécifiques */
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s var(--ease-smooth);
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Zone d'entraînement - le cœur de l'app */
+        .training-area {
+            text-align: center;
+            padding: var(--space-xl) var(--space-md);
+        }
+        
+        .operation-display {
+            font-size: clamp(3rem, 10vw, 6rem);
+            font-weight: 700;
+            color: var(--primary);
+            margin: var(--space-lg) 0;
+            letter-spacing: 0.05em;
+            text-shadow: 2px 2px 0 rgba(232, 184, 77, 0.3);
+            animation: popIn 0.4s var(--ease-bounce);
+        }
+        
+        @keyframes popIn {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .answer-input {
+            font-size: 2.5rem;
+            text-align: center;
+            font-weight: 600;
+            max-width: 300px;
+            margin: var(--space-md) auto;
+            padding: var(--space-md);
+            border: 3px solid var(--primary);
+        }
+        
+        /* Barre de progression temporelle */
+        .timer-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(45, 90, 61, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            margin: var(--space-md) 0;
+            position: relative;
+        }
+        
+        .timer-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success) 0%, var(--warning) 50%, var(--error) 100%);
+            border-radius: 20px;
+            transition: width 0.1s linear;
+            position: relative;
+        }
+        
+        .timer-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(255, 255, 255, 0.3) 50%, 
+                transparent 100%
+            );
+            animation: shimmer 1.5s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+            100% {
+                transform: translateX(100%);
+            }
+        }
+        
+        /* Boîtes de Leitner - visualisation */
+        .leitner-boxes {
+            display: flex;
+            gap: var(--space-sm);
+            justify-content: center;
+            margin: var(--space-lg) 0;
+            flex-wrap: wrap;
+        }
+        
+        .leitner-box {
+            flex: 1;
+            min-width: 80px;
+            max-width: 120px;
+            padding: var(--space-md) var(--space-sm);
+            background: white;
+            border: 3px solid var(--primary);
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s var(--ease-bounce);
+            position: relative;
+        }
+        
+        .leitner-box:hover {
+            transform: translateY(-4px) rotate(2deg);
+            box-shadow: 0 8px 16px var(--shadow-soft);
+        }
+        
+        .leitner-box.active {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .box-number {
+            font-size: 2rem;
+            font-weight: 700;
+            display: block;
+            margin-bottom: var(--space-xs);
+        }
+        
+        .box-count {
+            font-size: 0.9rem;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+        
+        .box-label {
+            font-size: 0.75rem;
+            opacity: 0.6;
+            margin-top: var(--space-xs);
+            font-style: italic;
+        }
+        
+        /* Feedback visuel */
+        .feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 4rem;
+            font-weight: 700;
+            z-index: 1000;
+            pointer-events: none;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .feedback.show {
+            animation: feedbackPop 0.6s var(--ease-bounce);
+        }
+        
+        @keyframes feedbackPop {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2) rotate(10deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(0) rotate(180deg);
+                opacity: 0;
+            }
+        }
+        
+        .feedback.correct {
+            color: var(--success);
+        }
+        
+        .feedback.incorrect {
+            color: var(--error);
+        }
+        
+        /* Tableau de bord */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-md);
+            margin: var(--space-lg) 0;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: var(--space-md);
+            border-radius: 12px;
+            border: 2px solid rgba(45, 90, 61, 0.1);
+            text-align: center;
+            transition: all 0.3s var(--ease-smooth);
+        }
+        
+        .stat-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+            margin-bottom: var(--space-xs);
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+        
+        /* Liste des tables */
+        .table-list {
+            list-style: none;
+        }
+        
+        .table-item {
+            background: white;
+            padding: var(--space-md);
+            margin-bottom: var(--space-sm);
+            border-radius: 12px;
+            border: 2px solid rgba(45, 90, 61, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s var(--ease-smooth);
+        }
+        
+        .table-item:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+        
+        .table-info {
+            flex: 1;
+        }
+        
+        .table-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: var(--space-xs);
+        }
+        
+        .table-progress {
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(45, 90, 61, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: var(--space-xs);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+            border-radius: 10px;
+            transition: width 0.6s var(--ease-smooth);
+        }
+        
+        /* Gestion des utilisateurs */
+        .user-list {
+            list-style: none;
+        }
+        
+        .user-item {
+            background: white;
+            padding: var(--space-md);
+            margin-bottom: var(--space-sm);
+            border-radius: 12px;
+            border: 2px solid rgba(45, 90, 61, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s var(--ease-smooth);
+        }
+        
+        .user-item:hover {
+            border-color: var(--primary);
+            background: rgba(45, 90, 61, 0.02);
+        }
+        
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--secondary) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            margin-right: var(--space-md);
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .user-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .user-type {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            font-style: italic;
+        }
+        
+        /* Utilitaires */
+        .text-center {
+            text-align: center;
+        }
+        
+        .mb-lg {
+            margin-bottom: var(--space-lg);
+        }
+        
+        .mt-lg {
+            margin-top: var(--space-lg);
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Badge créateur */
+        .creator-badge {
+            position: fixed;
+            top: var(--space-md);
+            left: var(--space-md);
+            background: linear-gradient(135deg, rgba(45, 90, 61, 0.95) 0%, rgba(74, 140, 95, 0.95) 100%);
+            color: white;
+            padding: var(--space-xs) var(--space-md);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            box-shadow: 0 4px 12px rgba(45, 90, 61, 0.3);
+            z-index: 999;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s var(--ease-smooth);
+        }
+        
+        .creator-badge:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(45, 90, 61, 0.4);
+        }
+        
+        .creator-icon {
+            font-size: 1.1rem;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+        }
+        
+        .creator-name {
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        
+        /* Bouton de suppression élégant */
+        .delete-btn {
+            background: linear-gradient(135deg, rgba(217, 93, 79, 0.1) 0%, rgba(217, 93, 79, 0.05) 100%);
+            border: 1px solid rgba(217, 93, 79, 0.3);
+            color: var(--error);
+            padding: var(--space-xs) var(--space-sm);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s var(--ease-smooth);
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-xs);
+        }
+        
+        .delete-btn:hover {
+            background: var(--error);
+            color: white;
+            border-color: var(--error);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(217, 93, 79, 0.3);
+        }
+        
+        .delete-btn:active {
+            transform: translateY(0);
+        }
+        
+        .delete-icon {
+            font-size: 1rem;
+        }
+        
+        /* Modal de confirmation */
+        .confirm-modal {
+            background: white;
+            border-radius: 16px;
+            padding: var(--space-xl);
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            animation: slideUp 0.3s var(--ease-bounce);
+        }
+        
+        .confirm-modal-header {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--error);
+            margin-bottom: var(--space-md);
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+        }
+        
+        .confirm-modal-content {
+            color: var(--text-main);
+            margin-bottom: var(--space-lg);
+            line-height: 1.6;
+            text-align: center;
+        }
+        
+        .confirm-modal-user {
+            background: rgba(217, 93, 79, 0.1);
+            padding: var(--space-md);
+            border-radius: 12px;
+            margin: var(--space-md) 0;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .confirm-modal-actions {
+            display: flex;
+            gap: var(--space-sm);
+            justify-content: center;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--error) 0%, #c54a3a 100%);
+            color: white;
+        }
+        
+        .btn-danger:hover::before {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        /* Indicateur de sauvegarde */
+        .save-indicator {
+            position: fixed;
+            top: var(--space-md);
+            right: var(--space-md);
+            background: white;
+            padding: var(--space-sm) var(--space-md);
+            border-radius: 50px;
+            border: 2px solid;
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px var(--shadow-soft);
+            z-index: 1000;
+            transition: all 0.3s var(--ease-smooth);
+        }
+        
+        .save-indicator:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px var(--shadow-soft);
+        }
+        
+        .save-indicator.active {
+            border-color: var(--success);
+            color: var(--success);
+        }
+        
+        .save-indicator.inactive {
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+        
+        .save-indicator.saving {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        
+        .save-indicator-icon {
+            font-size: 1.2rem;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .save-indicator.active .save-indicator-icon {
+            animation: none;
+        }
+        
+        .save-button {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            padding: 0;
+            font-weight: 600;
+            text-decoration: underline;
+            transition: opacity 0.2s;
+        }
+        
+        .save-button:hover {
+            opacity: 0.7;
+        }
+        
+        /* Modal de sauvegarde */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            animation: fadeIn 0.3s var(--ease-smooth);
+        }
+        
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: var(--space-xl);
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            animation: slideUp 0.3s var(--ease-bounce);
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .modal-header {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: var(--space-md);
+            text-align: center;
+        }
+        
+        .modal-content {
+            color: var(--text-main);
+            margin-bottom: var(--space-lg);
+            line-height: 1.6;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: var(--space-sm);
+            justify-content: center;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .creator-badge {
+                font-size: 0.75rem;
+                padding: var(--space-xs) var(--space-sm);
+                top: var(--space-sm);
+                left: var(--space-sm);
+            }
+            
+            .creator-icon {
+                font-size: 1rem;
+            }
+            
+            .save-indicator {
+                top: var(--space-sm);
+                right: var(--space-sm);
+                font-size: 0.8rem;
+                padding: var(--space-xs) var(--space-sm);
+            }
+            
+            .numeric-keyboard {
+                max-width: 100%;
+                gap: var(--space-xs);
+                padding: var(--space-sm);
+            }
+            
+            .key-button {
+                padding: var(--space-md);
+                font-size: 1.5rem;
+            }
+            
+            .key-button.key-validate {
+                font-size: 1rem;
+            }
+            
+            .answer-input {
+                font-size: 2rem;
+                padding: var(--space-sm);
+            }
+            
+            body::before {
+                width: 30px;
+            }
+            
+            .app-container {
+                padding-left: 20px;
+            }
+            
+            .app-title {
+                font-size: 2.5rem;
+            }
+            
+            .app-title::after {
+                right: -40px;
+                font-size: 1rem;
+            }
+            
+            .operation-display {
+                font-size: 3rem;
+            }
+            
+            .answer-input {
+                font-size: 2rem;
+            }
+            
+            .leitner-boxes {
+                gap: var(--space-xs);
+            }
+            
+            .leitner-box {
+                min-width: 60px;
+                padding: var(--space-sm) var(--space-xs);
+            }
+        }
+        
+        /* Clavier numérique personnalisé */
+        .numeric-keyboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--space-sm);
+            max-width: 280px;
+            margin: var(--space-lg) auto 0;
+            padding: var(--space-md);
+            background: rgba(45, 90, 61, 0.05);
+            border-radius: 16px;
+        }
+        
+        .key-button {
+            background: white;
+            border: 2px solid rgba(45, 90, 61, 0.2);
+            border-radius: 12px;
+            padding: var(--space-md);
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.2s var(--ease-smooth);
+            box-shadow: 0 2px 4px rgba(45, 90, 61, 0.1);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .key-button:hover {
+            background: rgba(45, 90, 61, 0.05);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(45, 90, 61, 0.15);
+        }
+        
+        .key-button:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(45, 90, 61, 0.1);
+        }
+        
+        .key-button.key-zero {
+            grid-column: 2 / 3;
+        }
+        
+        .key-button.key-backspace {
+            grid-column: 1 / 2;
+            grid-row: 4 / 5;
+            background: linear-gradient(135deg, rgba(217, 93, 79, 0.1) 0%, rgba(217, 93, 79, 0.05) 100%);
+            border-color: rgba(217, 93, 79, 0.3);
+            color: var(--error);
+            font-size: 1.5rem;
+        }
+        
+        .key-button.key-backspace:hover {
+            background: rgba(217, 93, 79, 0.15);
+            border-color: var(--error);
+        }
+        
+        .key-button.key-validate {
+            grid-column: 3 / 4;
+            grid-row: 4 / 5;
+            background: linear-gradient(135deg, var(--success) 0%, #8dcf9b 100%);
+            color: white;
+            border: none;
+            font-size: 1rem;
+            padding: var(--space-md) var(--space-sm);
+        }
+        
+        .key-button.key-validate:hover {
+            background: linear-gradient(135deg, #8dcf9b 0%, var(--success) 100%);
+            transform: translateY(-2px);
+        }
+        
+        /* Animation des touches */
+        @keyframes keyPress {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(0.95);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        
+        .key-button.pressed {
+            animation: keyPress 0.2s var(--ease-smooth);
+        }
+        
+        /* Confettis pour les succès */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+        }
+        
+        @keyframes confettiFall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+            to {
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Badge créateur -->
+        <div class="creator-badge">
+            <span class="creator-icon">✨</span>
+            <span>Créé par <span class="creator-name">Medkour Sofiane</span></span>
+        </div>
+        
+        <!-- Indicateur de sauvegarde -->
+        <div id="saveIndicator" class="save-indicator inactive" style="display: none;">
+            <span class="save-indicator-icon">💾</span>
+            <span id="saveIndicatorText">Non sauvegardé</span>
+            <button id="saveIndicatorButton" class="save-button">Initialiser</button>
+        </div>
+        
+        <header class="app-header">
+            <h1 class="app-title">MathLeitner</h1>
+            <p class="app-subtitle">Maîtrise tes tables par la répétition espacée</p>
+        </header>
+
+        <!-- ÉCRAN DE CONNEXION -->
+        <div id="loginScreen" class="screen active">
+            <div class="card" style="max-width: 500px; margin: 0 auto;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
+                    <h2 style="color: var(--primary); margin: 0;">
+                        Connexion
+                    </h2>
+                    <span id="teacherModeIndicator" style="display: none; font-size: 0.9rem; color: var(--primary); font-weight: 600;">
+                        👨‍🏫 Mode enseignant
+                    </span>
+                </div>
+                
+                <div class="grid grid-2 mb-lg">
+                    <button class="btn-primary" onclick="app.showCreateUser('student')">
+                        Nouvel élève
+                    </button>
+                    <button class="btn-secondary" onclick="app.showCreateUser('teacher')">
+                        Enseignant
+                    </button>
+                </div>
+                
+                <div id="createUserForm" class="hidden mb-lg">
+                    <h3 style="margin-bottom: var(--space-md); color: var(--text-main);">
+                        Créer un compte
+                    </h3>
+                    <input type="text" id="newUsername" placeholder="Nom" style="margin-bottom: var(--space-sm);">
+                    <input type="password" id="newPassword" placeholder="Mot de passe" style="margin-bottom: var(--space-sm);">
+                    <p id="passwordHint" style="font-size: 0.85rem; color: var(--text-light); margin-bottom: var(--space-sm); display: none;"></p>
+                    <div style="display: flex; gap: var(--space-sm);">
+                        <button class="btn-success" onclick="app.createUser()">Créer</button>
+                        <button class="btn-outline" onclick="app.cancelCreateUser()">Annuler</button>
+                    </div>
+                </div>
+                
+                <h3 style="margin: var(--space-lg) 0 var(--space-md); color: var(--text-main); text-align: center;">
+                    Ou se connecter
+                </h3>
+                
+                <ul id="userList" class="user-list"></ul>
+                
+                <div id="backToTeacherMenu" style="display: none; text-align: center; margin-top: var(--space-lg);">
+                    <button class="btn-outline" onclick="app.showMenu()">
+                        ← Retour au menu enseignant
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ÉCRAN PRINCIPAL - MENU -->
+        <div id="menuScreen" class="screen">
+            <div class="card note text-center mb-lg">
+                <h2 style="color: var(--primary); margin-bottom: var(--space-sm);">
+                    Bonjour <span id="currentUserName"></span> ! 👋
+                </h2>
+                <p style="color: var(--text-light);">Prêt(e) à t'entraîner ?</p>
+            </div>
+            
+            <div id="studentMenu" class="grid grid-3">
+                <div class="card text-center" style="cursor: pointer;" onclick="app.showTraining()">
+                    <div style="font-size: 3rem; margin-bottom: var(--space-sm);">🎯</div>
+                    <h3 style="color: var(--primary); margin-bottom: var(--space-xs);">S'entraîner</h3>
+                    <p style="color: var(--text-light); font-size: 0.9rem;">Réviser les calculs du jour</p>
+                </div>
+                
+                <div class="card text-center" style="cursor: pointer;" onclick="app.showTables()">
+                    <div style="font-size: 3rem; margin-bottom: var(--space-sm);">📚</div>
+                    <h3 style="color: var(--primary); margin-bottom: var(--space-xs);">Mes tables</h3>
+                    <p style="color: var(--text-light); font-size: 0.9rem;">Gérer mes tables</p>
+                </div>
+                
+                <div class="card text-center" style="cursor: pointer;" onclick="app.showDashboard()">
+                    <div style="font-size: 3rem; margin-bottom: var(--space-sm);">📊</div>
+                    <h3 style="color: var(--primary); margin-bottom: var(--space-xs);">Progression</h3>
+                    <p style="color: var(--text-light); font-size: 0.9rem;">Voir mes statistiques</p>
+                </div>
+            </div>
+            
+            <div id="teacherMenu" class="hidden">
+                <div class="grid grid-2">
+                    <div class="card text-center" style="cursor: pointer;" onclick="app.showTeacherDashboard()">
+                        <div style="font-size: 4rem; margin-bottom: var(--space-md);">📊</div>
+                        <h3 style="color: var(--primary); margin-bottom: var(--space-xs);">Tableau de bord</h3>
+                        <p style="color: var(--text-light); font-size: 0.9rem;">Progression des élèves</p>
+                    </div>
+                    
+                    <div class="card text-center" style="cursor: pointer;" onclick="app.showUserManagement()">
+                        <div style="font-size: 4rem; margin-bottom: var(--space-md);">👥</div>
+                        <h3 style="color: var(--primary); margin-bottom: var(--space-xs);">Gestion des comptes</h3>
+                        <p style="color: var(--text-light); font-size: 0.9rem;">Créer ou supprimer des comptes</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-lg">
+                <button class="btn-outline" onclick="app.logout()">Déconnexion</button>
+            </div>
+        </div>
+
+        <!-- ÉCRAN D'ENTRAÎNEMENT -->
+        <div id="trainingScreen" class="screen">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
+                    <button class="btn-outline" onclick="app.showMenu()">← Retour</button>
+                    <div style="text-align: right;">
+                        <div style="font-size: 0.9rem; color: var(--text-light);">Calculs restants</div>
+                        <div id="remainingCount" style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">0</div>
+                    </div>
+                </div>
+                
+                <div class="training-area">
+                    <div id="trainingContent">
+                        <div class="timer-bar">
+                            <div id="timerFill" class="timer-fill" style="width: 100%;"></div>
+                        </div>
+                        
+                        <div id="operationDisplay" class="operation-display">7 × 8</div>
+                        
+                        <input 
+                            type="text" 
+                            id="answerInput" 
+                            class="answer-input" 
+                            placeholder="?"
+                            readonly
+                            autocomplete="off"
+                        >
+                        
+                        <div class="numeric-keyboard">
+                            <button class="key-button" onclick="app.addDigit('1')">1</button>
+                            <button class="key-button" onclick="app.addDigit('2')">2</button>
+                            <button class="key-button" onclick="app.addDigit('3')">3</button>
+                            <button class="key-button" onclick="app.addDigit('4')">4</button>
+                            <button class="key-button" onclick="app.addDigit('5')">5</button>
+                            <button class="key-button" onclick="app.addDigit('6')">6</button>
+                            <button class="key-button" onclick="app.addDigit('7')">7</button>
+                            <button class="key-button" onclick="app.addDigit('8')">8</button>
+                            <button class="key-button" onclick="app.addDigit('9')">9</button>
+                            <button class="key-button key-backspace" onclick="app.backspace()">⌫</button>
+                            <button class="key-button key-zero" onclick="app.addDigit('0')">0</button>
+                            <button class="key-button key-validate" onclick="app.submitAnswer()">✓ Valider</button>
+                        </div>
+                    </div>
+                    
+                    <div id="noItemsMessage" class="hidden">
+                        <div style="font-size: 3rem; margin-bottom: var(--space-md);">🎉</div>
+                        <h3 style="color: var(--primary); margin-bottom: var(--space-md);">Bravo !</h3>
+                        <p style="color: var(--text-light); margin-bottom: var(--space-lg);">
+                            Tu as terminé toutes tes révisions du jour.
+                        </p>
+                        <button class="btn-primary" onclick="app.showMenu()">Retour au menu</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-lg">
+                <h3 style="color: var(--primary); margin-bottom: var(--space-md); text-align: center;">
+                    Mes boîtes de mémorisation
+                </h3>
+                <div id="leitnerBoxesDisplay" class="leitner-boxes"></div>
+            </div>
+        </div>
+
+        <!-- ÉCRAN GESTION DES TABLES -->
+        <div id="tablesScreen" class="screen">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
+                    <button class="btn-outline" onclick="app.showMenu()">← Retour</button>
+                    <h2 style="color: var(--primary); margin: 0;">Mes tables de multiplication</h2>
+                </div>
+                
+                <div class="card note mb-lg">
+                    <h3 style="margin-bottom: var(--space-md); color: var(--primary);">Ajouter une nouvelle table</h3>
+                    <div style="display: flex; gap: var(--space-sm); align-items: center;">
+                        <label style="font-weight: 600;">Table de :</label>
+                        <select id="tableSelect" style="flex: 1; max-width: 200px;">
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                        </select>
+                        <button class="btn-success" onclick="app.addTable()">Ajouter</button>
+                    </div>
+                </div>
+                
+                <div id="tablesList"></div>
+            </div>
+        </div>
+
+        <!-- ÉCRAN TABLEAU DE BORD -->
+        <div id="dashboardScreen" class="screen">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
+                    <button class="btn-outline" onclick="app.showMenu()">← Retour</button>
+                    <h2 style="color: var(--primary); margin: 0;">Ma progression</h2>
+                </div>
+                
+                <div id="statsDisplay" class="stats-grid"></div>
+                
+                <div class="mt-lg">
+                    <h3 style="color: var(--primary); margin-bottom: var(--space-md);">Répartition par boîte</h3>
+                    <div id="boxDistribution" class="leitner-boxes"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ÉCRAN TABLEAU DE BORD ENSEIGNANT -->
+        <div id="teacherDashboardScreen" class="screen">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
+                    <button class="btn-outline" onclick="app.showMenu()">← Retour</button>
+                    <h2 style="color: var(--primary); margin: 0;">Progression des élèves</h2>
+                </div>
+                
+                <div id="allStudentsStats"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback visuel -->
+    <div id="feedback" class="feedback"></div>
+
+    <script>
+        // ==========================================
+        // MODÈLES DE DONNÉES
+        // ==========================================
+        
+        class User {
+            constructor(name, type, password = '') {
+                this.id = this.generateId();
+                this.name = name;
+                this.type = type; // 'student' or 'teacher'
+                this.password = password;
+                this.createdAt = Date.now();
+                this.lastLogin = Date.now();
+            }
+            
+            generateId() {
+                return 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+        }
+        
+        class Item {
+            constructor(userId, operand1, operand2) {
+                this.id = this.generateId();
+                this.userId = userId;
+                this.operand1 = operand1;
+                this.operand2 = operand2;
+                this.operation = `${operand1}×${operand2}`;
+                this.correctAnswer = operand1 * operand2;
+                this.box = 1; // Commence en boîte 1
+                this.nextReviewDate = Date.now(); // Disponible immédiatement
+                this.history = [];
+                this.totalAttempts = 0;
+                this.successCount = 0;
+                this.failureCount = 0;
+                this.createdAt = Date.now();
+            }
+            
+            generateId() {
+                return 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+            
+            recordAttempt(correct, responseTime) {
+                const previousBox = this.box;
+                
+                this.history.push({
+                    date: Date.now(),
+                    correct: correct,
+                    responseTime: responseTime,
+                    previousBox: previousBox
+                });
+                
+                this.totalAttempts++;
+                
+                if (correct) {
+                    this.successCount++;
+                    // Monte d'une boîte (maximum 5)
+                    this.box = Math.min(5, this.box + 1);
+                } else {
+                    this.failureCount++;
+                    // Retour en boîte 1
+                    this.box = 1;
+                }
+                
+                // Calcule la prochaine date de révision
+                this.updateNextReviewDate();
+            }
+            
+            updateNextReviewDate() {
+                const intervals = {
+                    1: 1,      // 1 jour
+                    2: 3,      // 3 jours
+                    3: 7,      // 7 jours
+                    4: 14,     // 14 jours
+                    5: 30      // 30 jours
+                };
+                
+                const daysToAdd = intervals[this.box];
+                this.nextReviewDate = Date.now() + (daysToAdd * 24 * 60 * 60 * 1000);
+            }
+            
+            isDueForReview() {
+                return Date.now() >= this.nextReviewDate;
+            }
+        }
+        
+        // ==========================================
+        // SERVICE DE GESTION DES FICHIERS
+        // ==========================================
+        
+        class FileSystemService {
+            constructor() {
+                this.fileHandle = null;
+                this.isSupported = 'showSaveFilePicker' in window;
+                this.sessionKey = 'mathleitner_file_permission';
+            }
+            
+            /**
+             * Vérifie si l'API File System Access est disponible
+             */
+            isFileSystemAccessSupported() {
+                return this.isSupported;
+            }
+            
+            /**
+             * Demande à l'utilisateur de choisir un emplacement pour le fichier
+             * Cette action nécessite une validation explicite de l'utilisateur
+             */
+            async requestFileAccess() {
+                if (!this.isSupported) {
+                    throw new Error('File System Access API non supportée par ce navigateur');
+                }
+                
+                try {
+                    // Options pour le dialogue de sauvegarde
+                    const options = {
+                        suggestedName: 'mathleitner_data.json',
+                        types: [{
+                            description: 'Fichier de données MathLeitner',
+                            accept: {'application/json': ['.json']}
+                        }]
+                    };
+                    
+                    // Demande EXPLICITE à l'utilisateur
+                    this.fileHandle = await window.showSaveFilePicker(options);
+                    
+                    // Marquer que l'utilisateur a donné son consentement
+                    sessionStorage.setItem(this.sessionKey, 'granted');
+                    
+                    return true;
+                } catch (error) {
+                    // L'utilisateur a annulé ou une erreur s'est produite
+                    if (error.name === 'AbortError') {
+                        console.log('Utilisateur a annulé la sélection du fichier');
+                    } else {
+                        console.error('Erreur lors de la sélection du fichier:', error);
+                    }
+                    return false;
+                }
+            }
+            
+            /**
+             * Vérifie si nous avons déjà les permissions nécessaires
+             */
+            async hasPermission() {
+                if (!this.fileHandle) return false;
+                
+                try {
+                    // Vérifier les permissions
+                    const permission = await this.fileHandle.queryPermission({ mode: 'readwrite' });
+                    return permission === 'granted';
+                } catch (error) {
+                    return false;
+                }
+            }
+            
+            /**
+             * Demande les permissions si nécessaire
+             */
+            async requestPermission() {
+                if (!this.fileHandle) return false;
+                
+                try {
+                    const permission = await this.fileHandle.requestPermission({ mode: 'readwrite' });
+                    return permission === 'granted';
+                } catch (error) {
+                    return false;
+                }
+            }
+            
+            /**
+             * Sauvegarde les données dans le fichier choisi
+             * Cette fonction ne demande pas de confirmation car l'utilisateur
+             * a déjà validé l'emplacement lors de l'initialisation
+             */
+            async saveData(data) {
+                if (!this.fileHandle) {
+                    throw new Error('Aucun fichier sélectionné. Initialisez d\'abord la sauvegarde.');
+                }
+                
+                // Vérifier et demander les permissions si nécessaire
+                const hasPermission = await this.hasPermission();
+                if (!hasPermission) {
+                    const granted = await this.requestPermission();
+                    if (!granted) {
+                        throw new Error('Permission refusée pour écrire dans le fichier');
+                    }
+                }
+                
+                try {
+                    // Créer un writable stream
+                    const writable = await this.fileHandle.createWritable();
+                    
+                    // Écrire les données
+                    await writable.write(JSON.stringify(data, null, 2));
+                    
+                    // Fermer le stream
+                    await writable.close();
+                    
+                    return true;
+                } catch (error) {
+                    console.error('Erreur lors de l\'écriture du fichier:', error);
+                    throw error;
+                }
+            }
+            
+            /**
+             * Charge les données depuis le fichier
+             */
+            async loadData() {
+                if (!this.fileHandle) {
+                    throw new Error('Aucun fichier sélectionné');
+                }
+                
+                try {
+                    const file = await this.fileHandle.getFile();
+                    const text = await file.text();
+                    return JSON.parse(text);
+                } catch (error) {
+                    console.error('Erreur lors de la lecture du fichier:', error);
+                    throw error;
+                }
+            }
+            
+            /**
+             * Export manuel en fallback (pour navigateurs non supportés)
+             * Cette méthode demande TOUJOURS une confirmation utilisateur
+             */
+            manualExport(data, filename = 'mathleitner_data.json') {
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+        }
+        
+        // ==========================================
+        // GESTIONNAIRE DE SAUVEGARDE
+        // ==========================================
+        
+        class SaveManager {
+            constructor(storageService, fileSystemService) {
+                this.storage = storageService;
+                this.fileSystem = fileSystemService;
+                this.isInitialized = false;
+                this.isSaving = false;
+                this.lastSaveTime = null;
+            }
+            
+            /**
+             * Initialise le système de sauvegarde avec validation utilisateur
+             */
+            async initialize() {
+                if (!this.fileSystem.isFileSystemAccessSupported()) {
+                    console.warn('File System Access API non supportée. Mode export manuel uniquement.');
+                    return false;
+                }
+                
+                const success = await this.fileSystem.requestFileAccess();
+                if (success) {
+                    this.isInitialized = true;
+                    // Sauvegarder immédiatement après l'initialisation
+                    await this.save();
+                }
+                return success;
+            }
+            
+            /**
+             * Prépare les données pour la sauvegarde
+             */
+            prepareData() {
+                return {
+                    version: '1.0',
+                    exportDate: new Date().toISOString(),
+                    users: this.storage.getUsers(),
+                    items: this.storage.getItems(),
+                    metadata: {
+                        totalUsers: this.storage.getUsers().length,
+                        totalItems: this.storage.getItems().length
+                    }
+                };
+            }
+            
+            /**
+             * Sauvegarde automatique (après initialisation)
+             */
+            async autoSave() {
+                if (!this.isInitialized) {
+                    console.log('Sauvegarde non initialisée. Utilisez initialize() d\'abord.');
+                    return false;
+                }
+                
+                if (this.isSaving) {
+                    console.log('Sauvegarde déjà en cours...');
+                    return false;
+                }
+                
+                return await this.save();
+            }
+            
+            /**
+             * Sauvegarde les données
+             */
+            async save() {
+                this.isSaving = true;
+                
+                try {
+                    const data = this.prepareData();
+                    await this.fileSystem.saveData(data);
+                    this.lastSaveTime = Date.now();
+                    console.log('Données sauvegardées avec succès');
+                    return true;
+                } catch (error) {
+                    console.error('Erreur lors de la sauvegarde:', error);
+                    return false;
+                } finally {
+                    this.isSaving = false;
+                }
+            }
+            
+            /**
+             * Export manuel avec confirmation (fallback)
+             */
+            manualExport() {
+                const data = this.prepareData();
+                const filename = `mathleitner_${new Date().toISOString().split('T')[0]}.json`;
+                this.fileSystem.manualExport(data, filename);
+            }
+            
+            /**
+             * Charge les données depuis un fichier
+             */
+            async loadFromFile() {
+                try {
+                    const data = await this.fileSystem.loadData();
+                    
+                    // Valider les données
+                    if (!data.users || !data.items) {
+                        throw new Error('Format de fichier invalide');
+                    }
+                    
+                    // Charger les données
+                    this.storage.saveUsers(data.users);
+                    this.storage.saveItems(data.items);
+                    
+                    return true;
+                } catch (error) {
+                    console.error('Erreur lors du chargement:', error);
+                    return false;
+                }
+            }
+        }
+        
+        // ==========================================
+        // SERVICE DE STOCKAGE
+        // ==========================================
+        
+        class StorageService {
+            constructor() {
+                this.USERS_KEY = 'mathleitner_users';
+                this.ITEMS_KEY = 'mathleitner_items';
+                this.CURRENT_USER_KEY = 'mathleitner_current_user';
+            }
+            
+            // Gestion des utilisateurs
+            getUsers() {
+                const data = localStorage.getItem(this.USERS_KEY);
+                return data ? JSON.parse(data) : [];
+            }
+            
+            saveUsers(users) {
+                localStorage.setItem(this.USERS_KEY, JSON.stringify(users));
+            }
+            
+            addUser(user) {
+                const users = this.getUsers();
+                users.push(user);
+                this.saveUsers(users);
+                return user;
+            }
+            
+            getUserById(id) {
+                const users = this.getUsers();
+                return users.find(u => u.id === id);
+            }
+            
+            // Gestion de l'utilisateur courant
+            setCurrentUser(userId) {
+                localStorage.setItem(this.CURRENT_USER_KEY, userId);
+            }
+            
+            getCurrentUser() {
+                const userId = localStorage.getItem(this.CURRENT_USER_KEY);
+                return userId ? this.getUserById(userId) : null;
+            }
+            
+            clearCurrentUser() {
+                localStorage.removeItem(this.CURRENT_USER_KEY);
+            }
+            
+            // Gestion des items
+            getItems(userId = null) {
+                const data = localStorage.getItem(this.ITEMS_KEY);
+                const allItems = data ? JSON.parse(data) : [];
+                
+                // Restaurer les méthodes de la classe Item
+                const itemsWithMethods = allItems.map(itemData => {
+                    const item = Object.assign(new Item(itemData.userId, itemData.operand1, itemData.operand2), itemData);
+                    return item;
+                });
+                
+                if (userId) {
+                    return itemsWithMethods.filter(item => item.userId === userId);
+                }
+                return itemsWithMethods;
+            }
+            
+            saveItems(items) {
+                localStorage.setItem(this.ITEMS_KEY, JSON.stringify(items));
+            }
+            
+            addItem(item) {
+                const items = this.getItems();
+                items.push(item);
+                this.saveItems(items);
+                return item;
+            }
+            
+            updateItem(updatedItem) {
+                const items = this.getItems();
+                const index = items.findIndex(item => item.id === updatedItem.id);
+                if (index !== -1) {
+                    items[index] = updatedItem;
+                    this.saveItems(items);
+                }
+            }
+            
+            deleteItemsByTable(userId, tableNumber) {
+                const items = this.getItems();
+                const filtered = items.filter(item => 
+                    !(item.userId === userId && item.operand1 === tableNumber)
+                );
+                this.saveItems(filtered);
+            }
+        }
+        
+        // ==========================================
+        // MOTEUR LEITNER
+        // ==========================================
+        
+        class LeitnerEngine {
+            constructor(storageService) {
+                this.storage = storageService;
+            }
+            
+            getItemsDueForReview(userId) {
+                const items = this.storage.getItems(userId);
+                return items.filter(item => item.isDueForReview());
+            }
+            
+            getItemsByBox(userId) {
+                const items = this.storage.getItems(userId);
+                const distribution = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
+                
+                items.forEach(item => {
+                    distribution[item.box]++;
+                });
+                
+                return distribution;
+            }
+            
+            getNextItem(userId) {
+                const dueItems = this.getItemsDueForReview(userId);
+                
+                if (dueItems.length === 0) {
+                    return null;
+                }
+                
+                // Priorité aux boîtes les plus basses
+                dueItems.sort((a, b) => {
+                    if (a.box !== b.box) {
+                        return a.box - b.box;
+                    }
+                    // Si même boîte, ordre aléatoire
+                    return Math.random() - 0.5;
+                });
+                
+                return dueItems[0];
+            }
+            
+            recordAnswer(item, correct, responseTime) {
+                item.recordAttempt(correct, responseTime);
+                this.storage.updateItem(item);
+            }
+        }
+        
+        // ==========================================
+        // CONTRÔLEUR PRINCIPAL
+        // ==========================================
+        
+        class MathLeitnerApp {
+            constructor() {
+                this.storage = new StorageService();
+                this.fileSystem = new FileSystemService();
+                this.saveManager = new SaveManager(this.storage, this.fileSystem);
+                this.leitner = new LeitnerEngine(this.storage);
+                this.currentUser = null;
+                this.currentItem = null;
+                this.timerInterval = null;
+                this.startTime = null;
+                this.timeLimit = 7000; // 7 secondes
+                
+                this.init();
+            }
+            
+            init() {
+                // Vérifier s'il y a un utilisateur connecté
+                this.currentUser = this.storage.getCurrentUser();
+                
+                if (this.currentUser) {
+                    this.showMenu();
+                } else {
+                    this.showLogin();
+                }
+                
+                // Support du clavier physique
+                document.addEventListener('keydown', (e) => {
+                    // Vérifier qu'on est sur l'écran d'entraînement
+                    if (!document.getElementById('trainingScreen').classList.contains('active')) {
+                        return;
+                    }
+                    
+                    // Si pas d'item en cours, ignorer
+                    if (!this.currentItem) {
+                        return;
+                    }
+                    
+                    // Touches numériques (0-9)
+                    if (e.key >= '0' && e.key <= '9') {
+                        e.preventDefault();
+                        this.addDigit(e.key);
+                    }
+                    // Touche Backspace ou Delete
+                    else if (e.key === 'Backspace' || e.key === 'Delete') {
+                        e.preventDefault();
+                        this.backspace();
+                    }
+                    // Touche Enter pour valider
+                    else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.submitAnswer();
+                    }
+                });
+                
+                // Initialiser l'indicateur de sauvegarde
+                this.initSaveIndicator();
+            }
+            
+            // ==========================================
+            // CLAVIER NUMÉRIQUE
+            // ==========================================
+            
+            /**
+             * Ajoute un chiffre à la réponse
+             */
+            addDigit(digit) {
+                const input = document.getElementById('answerInput');
+                const currentValue = input.value;
+                
+                // Limiter à 3 chiffres maximum (999 max)
+                if (currentValue.length < 3) {
+                    input.value = currentValue + digit;
+                    
+                    // Animation de la touche
+                    this.animateKey(digit);
+                }
+            }
+            
+            /**
+             * Efface le dernier chiffre
+             */
+            backspace() {
+                const input = document.getElementById('answerInput');
+                input.value = input.value.slice(0, -1);
+                
+                // Animation de la touche
+                this.animateKey('backspace');
+            }
+            
+            /**
+             * Animation visuelle de la touche pressée
+             */
+            animateKey(key) {
+                const buttons = document.querySelectorAll('.key-button');
+                buttons.forEach(button => {
+                    if (button.textContent.includes(key) || (key === 'backspace' && button.textContent.includes('⌫'))) {
+                        button.classList.add('pressed');
+                        setTimeout(() => button.classList.remove('pressed'), 200);
+                    }
+                });
+            }
+            
+            // ==========================================
+            // GESTION DE LA SAUVEGARDE
+            // ==========================================
+            
+            /**
+             * Initialise l'indicateur de sauvegarde
+             */
+            initSaveIndicator() {
+                const indicator = document.getElementById('saveIndicator');
+                const button = document.getElementById('saveIndicatorButton');
+                
+                // Afficher l'indicateur seulement si connecté
+                if (this.currentUser) {
+                    indicator.style.display = 'flex';
+                }
+                
+                // Gestionnaire de clic sur le bouton
+                button.addEventListener('click', async () => {
+                    if (!this.saveManager.isInitialized) {
+                        await this.initializeSave();
+                    } else {
+                        await this.manualSave();
+                    }
+                });
+                
+                this.updateSaveIndicator();
+            }
+            
+            /**
+             * Met à jour l'indicateur de sauvegarde
+             */
+            updateSaveIndicator() {
+                const indicator = document.getElementById('saveIndicator');
+                const text = document.getElementById('saveIndicatorText');
+                const button = document.getElementById('saveIndicatorButton');
+                
+                if (!this.currentUser) {
+                    indicator.style.display = 'none';
+                    return;
+                }
+                
+                indicator.style.display = 'flex';
+                
+                if (this.saveManager.isSaving) {
+                    indicator.className = 'save-indicator saving';
+                    text.textContent = 'Sauvegarde en cours...';
+                    button.style.display = 'none';
+                } else if (this.saveManager.isInitialized) {
+                    indicator.className = 'save-indicator active';
+                    text.textContent = 'Sauvegarde active';
+                    button.textContent = 'Sauvegarder';
+                    button.style.display = 'inline';
+                } else {
+                    indicator.className = 'save-indicator inactive';
+                    text.textContent = 'Non sauvegardé';
+                    button.textContent = 'Initialiser';
+                    button.style.display = 'inline';
+                }
+            }
+            
+            /**
+             * Initialise la sauvegarde avec validation utilisateur
+             */
+            async initializeSave() {
+                // Afficher un modal explicatif
+                const proceed = await this.showSaveModal();
+                if (!proceed) return;
+                
+                const success = await this.saveManager.initialize();
+                
+                if (success) {
+                    this.showNotification('✓ Sauvegarde initialisée avec succès !', 'success');
+                } else {
+                    if (this.fileSystem.isFileSystemAccessSupported()) {
+                        this.showNotification('✗ Sauvegarde annulée', 'warning');
+                    } else {
+                        this.showNotification('⚠️ Votre navigateur ne supporte pas la sauvegarde automatique. Utilisez l\'export manuel.', 'warning');
+                    }
+                }
+                
+                this.updateSaveIndicator();
+            }
+            
+            /**
+             * Sauvegarde manuelle déclenchée par l'utilisateur
+             */
+            async manualSave() {
+                this.updateSaveIndicator();
+                const success = await this.saveManager.save();
+                
+                if (success) {
+                    this.showNotification('✓ Données sauvegardées', 'success');
+                } else {
+                    this.showNotification('✗ Erreur lors de la sauvegarde', 'error');
+                }
+                
+                this.updateSaveIndicator();
+            }
+            
+            /**
+             * Sauvegarde automatique après une action
+             */
+            async triggerAutoSave() {
+                if (this.saveManager.isInitialized) {
+                    // Sauvegarder de manière asynchrone sans bloquer l'interface
+                    this.saveManager.autoSave().then(success => {
+                        this.updateSaveIndicator();
+                    });
+                }
+            }
+            
+            /**
+             * Affiche le modal de demande de sauvegarde
+             */
+            async showSaveModal() {
+                return new Promise((resolve) => {
+                    const overlay = document.createElement('div');
+                    overlay.className = 'modal-overlay';
+                    
+                    overlay.innerHTML = `
+                        <div class="modal">
+                            <div class="modal-header">💾 Sauvegarde des données</div>
+                            <div class="modal-content">
+                                <p style="margin-bottom: var(--space-md);">
+                                    <strong>Pour sauvegarder automatiquement votre progression</strong>, 
+                                    vous devez choisir un emplacement pour votre fichier de données.
+                                </p>
+                                <p style="margin-bottom: var(--space-md);">
+                                    Une fois initialisé, vos données seront sauvegardées automatiquement 
+                                    après chaque réponse dans le même fichier.
+                                </p>
+                                <p style="font-size: 0.9rem; color: var(--text-light);">
+                                    ℹ️ Vous gardez le contrôle total : vous choisissez l'emplacement, 
+                                    et pouvez voir le fichier à tout moment.
+                                </p>
+                            </div>
+                            <div class="modal-actions">
+                                <button class="btn-primary" id="modalConfirm">
+                                    Choisir l'emplacement
+                                </button>
+                                <button class="btn-outline" id="modalCancel">
+                                    Plus tard
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.body.appendChild(overlay);
+                    
+                    document.getElementById('modalConfirm').addEventListener('click', () => {
+                        document.body.removeChild(overlay);
+                        resolve(true);
+                    });
+                    
+                    document.getElementById('modalCancel').addEventListener('click', () => {
+                        document.body.removeChild(overlay);
+                        resolve(false);
+                    });
+                });
+            }
+            
+            /**
+             * Affiche une notification temporaire
+             */
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 80px;
+                    right: var(--space-md);
+                    background: white;
+                    padding: var(--space-md);
+                    border-radius: 12px;
+                    border: 2px solid;
+                    box-shadow: 0 4px 12px var(--shadow-soft);
+                    z-index: 1001;
+                    animation: slideIn 0.3s var(--ease-smooth);
+                    max-width: 300px;
+                `;
+                
+                if (type === 'success') {
+                    notification.style.borderColor = 'var(--success)';
+                    notification.style.color = 'var(--success)';
+                } else if (type === 'error') {
+                    notification.style.borderColor = 'var(--error)';
+                    notification.style.color = 'var(--error)';
+                } else if (type === 'warning') {
+                    notification.style.borderColor = 'var(--warning)';
+                    notification.style.color = 'var(--warning)';
+                }
+                
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.animation = 'fadeOut 0.3s var(--ease-smooth)';
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 300);
+                }, 3000);
+            }
+            
+            // ==========================================
+            // GESTION DES ÉCRANS
+            // ==========================================
+            
+            showScreen(screenId) {
+                document.querySelectorAll('.screen').forEach(screen => {
+                    screen.classList.remove('active');
+                });
+                document.getElementById(screenId).classList.add('active');
+            }
+            
+            showLogin() {
+                this.showScreen('loginScreen');
+                
+                // Masquer l'indicateur de sauvegarde sur l'écran de connexion
+                document.getElementById('saveIndicator').style.display = 'none';
+                
+                // Afficher l'indicateur si connecté en tant qu'enseignant
+                const teacherIndicator = document.getElementById('teacherModeIndicator');
+                const backButton = document.getElementById('backToTeacherMenu');
+                
+                if (this.currentUser && this.currentUser.type === 'teacher') {
+                    teacherIndicator.style.display = 'block';
+                    backButton.style.display = 'block';
+                } else {
+                    teacherIndicator.style.display = 'none';
+                    backButton.style.display = 'none';
+                }
+                
+                this.renderUserList();
+            }
+            
+            showMenu() {
+                this.showScreen('menuScreen');
+                document.getElementById('currentUserName').textContent = this.currentUser.name;
+                
+                // Arrêter la session d'entraînement si en cours
+                this.stopTrainingSession();
+                
+                // Afficher le menu approprié selon le type d'utilisateur
+                if (this.currentUser.type === 'teacher') {
+                    document.getElementById('studentMenu').classList.add('hidden');
+                    document.getElementById('teacherMenu').classList.remove('hidden');
+                } else {
+                    document.getElementById('studentMenu').classList.remove('hidden');
+                    document.getElementById('teacherMenu').classList.add('hidden');
+                }
+                
+                // Mettre à jour l'indicateur de sauvegarde
+                this.updateSaveIndicator();
+            }
+            
+            showTraining() {
+                this.showScreen('trainingScreen');
+                this.updateLeitnerBoxesDisplay();
+                this.loadNextItem();
+            }
+            
+            showTables() {
+                this.showScreen('tablesScreen');
+                this.stopTrainingSession();
+                this.renderTablesList();
+            }
+            
+            showDashboard() {
+                this.showScreen('dashboardScreen');
+                this.stopTrainingSession();
+                this.renderDashboard();
+            }
+            
+            showTeacherDashboard() {
+                this.showScreen('teacherDashboardScreen');
+                this.stopTrainingSession();
+                this.renderTeacherDashboard();
+            }
+            
+            showUserManagement() {
+                // Rediriger vers l'écran de connexion qui affichera les options de gestion
+                this.stopTrainingSession();
+                this.showLogin();
+            }
+            
+            // ==========================================
+            // AUTHENTIFICATION
+            // ==========================================
+            
+            renderUserList() {
+                const users = this.storage.getUsers();
+                const userList = document.getElementById('userList');
+                
+                if (users.length === 0) {
+                    userList.innerHTML = '<li style="text-align: center; padding: var(--space-lg); color: var(--text-light);">Aucun utilisateur. Crée ton compte ci-dessus !</li>';
+                    return;
+                }
+                
+                // Vérifier si on est connecté en tant qu'enseignant
+                const isTeacher = this.currentUser && this.currentUser.type === 'teacher';
+                
+                userList.innerHTML = users.map(user => `
+                    <li class="user-item" style="cursor: ${isTeacher ? 'default' : 'pointer'};" ${!isTeacher ? `onclick="app.login('${user.id}')"` : ''}>
+                        <div style="display: flex; align-items: center; flex: 1;" ${isTeacher ? `onclick="app.login('${user.id}')"` : ''} style="cursor: pointer;">
+                            <div class="user-avatar">${user.name.charAt(0).toUpperCase()}</div>
+                            <div class="user-info">
+                                <div class="user-name">${user.name}</div>
+                                <div class="user-type">${user.type === 'teacher' ? 'Enseignant' : 'Élève'}</div>
+                            </div>
+                        </div>
+                        ${isTeacher ? `
+                            <button class="delete-btn" onclick="event.stopPropagation(); app.deleteUser('${user.id}', '${user.name}', '${user.type}');">
+                                <span class="delete-icon">🗑️</span>
+                                Supprimer
+                            </button>
+                        ` : `
+                            <div style="color: var(--primary);">→</div>
+                        `}
+                    </li>
+                `).join('');
+            }
+            
+            showCreateUser(type) {
+                const form = document.getElementById('createUserForm');
+                const passwordHint = document.getElementById('passwordHint');
+                const passwordInput = document.getElementById('newPassword');
+                
+                form.classList.remove('hidden');
+                form.dataset.type = type;
+                
+                if (type === 'teacher') {
+                    passwordHint.textContent = 'Le mot de passe enseignant est requis';
+                    passwordHint.style.display = 'block';
+                    passwordInput.placeholder = 'Mot de passe enseignant';
+                    passwordInput.required = true;
+                } else {
+                    passwordHint.style.display = 'none';
+                    passwordInput.placeholder = 'Mot de passe (optionnel)';
+                    passwordInput.required = false;
+                }
+            }
+            
+            cancelCreateUser() {
+                document.getElementById('createUserForm').classList.add('hidden');
+                document.getElementById('newUsername').value = '';
+                document.getElementById('newPassword').value = '';
+            }
+            
+            createUser() {
+                const name = document.getElementById('newUsername').value.trim();
+                const password = document.getElementById('newPassword').value;
+                const type = document.getElementById('createUserForm').dataset.type;
+                
+                if (!name) {
+                    alert('Merci d\'entrer un nom !');
+                    return;
+                }
+                
+                // Vérification du mot de passe pour les enseignants
+                if (type === 'teacher' && password !== 'Sofiane59') {
+                    alert('Mot de passe enseignant incorrect !');
+                    return;
+                }
+                
+                const user = new User(name, type, password);
+                this.storage.addUser(user);
+                
+                this.cancelCreateUser();
+                this.renderUserList();
+                
+                // Connexion automatique
+                this.login(user.id);
+                
+                // Déclencher la sauvegarde
+                this.triggerAutoSave();
+            }
+            
+            login(userId) {
+                const user = this.storage.getUserById(userId);
+                if (user) {
+                    this.currentUser = user;
+                    this.storage.setCurrentUser(userId);
+                    this.showMenu();
+                }
+            }
+            
+            logout() {
+                this.stopTrainingSession();
+                this.currentUser = null;
+                this.storage.clearCurrentUser();
+                this.showLogin();
+            }
+            
+            /**
+             * Supprime un utilisateur avec confirmation
+             * Accessible uniquement aux enseignants
+             */
+            async deleteUser(userId, userName, userType) {
+                // Vérifier que l'utilisateur actuel est enseignant
+                if (!this.currentUser || this.currentUser.type !== 'teacher') {
+                    alert('Seuls les enseignants peuvent supprimer des comptes.');
+                    return;
+                }
+                
+                // Empêcher la suppression de son propre compte
+                if (userId === this.currentUser.id) {
+                    alert('Vous ne pouvez pas supprimer votre propre compte.');
+                    return;
+                }
+                
+                // Afficher le modal de confirmation
+                const confirmed = await this.showDeleteConfirmModal(userName, userType);
+                
+                if (confirmed) {
+                    // Supprimer tous les items de l'utilisateur
+                    const allItems = this.storage.getItems();
+                    const filteredItems = allItems.filter(item => item.userId !== userId);
+                    this.storage.saveItems(filteredItems);
+                    
+                    // Supprimer l'utilisateur
+                    const users = this.storage.getUsers();
+                    const filteredUsers = users.filter(u => u.id !== userId);
+                    this.storage.saveUsers(filteredUsers);
+                    
+                    // Rafraîchir la liste
+                    this.renderUserList();
+                    
+                    // Sauvegarder
+                    this.triggerAutoSave();
+                    
+                    // Notification
+                    this.showNotification(`✓ Compte de ${userName} supprimé`, 'success');
+                }
+            }
+            
+            /**
+             * Affiche un modal de confirmation pour la suppression
+             */
+            async showDeleteConfirmModal(userName, userType) {
+                return new Promise((resolve) => {
+                    const overlay = document.createElement('div');
+                    overlay.className = 'modal-overlay';
+                    
+                    const typeLabel = userType === 'teacher' ? 'enseignant' : 'élève';
+                    
+                    overlay.innerHTML = `
+                        <div class="confirm-modal">
+                            <div class="confirm-modal-header">
+                                <span>⚠️</span>
+                                Confirmer la suppression
+                            </div>
+                            <div class="confirm-modal-content">
+                                <p style="margin-bottom: var(--space-md);">
+                                    Êtes-vous sûr de vouloir supprimer le compte ${typeLabel} :
+                                </p>
+                                <div class="confirm-modal-user">
+                                    ${userName}
+                                </div>
+                                <p style="color: var(--error); font-weight: 600; margin-top: var(--space-md);">
+                                    ⚠️ Cette action est irréversible !
+                                </p>
+                                <p style="font-size: 0.9rem; color: var(--text-light); margin-top: var(--space-sm);">
+                                    Toutes les données de progression seront définitivement supprimées.
+                                </p>
+                            </div>
+                            <div class="confirm-modal-actions">
+                                <button class="btn-danger" id="confirmDelete">
+                                    Supprimer définitivement
+                                </button>
+                                <button class="btn-outline" id="cancelDelete">
+                                    Annuler
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.body.appendChild(overlay);
+                    
+                    document.getElementById('confirmDelete').addEventListener('click', () => {
+                        document.body.removeChild(overlay);
+                        resolve(true);
+                    });
+                    
+                    document.getElementById('cancelDelete').addEventListener('click', () => {
+                        document.body.removeChild(overlay);
+                        resolve(false);
+                    });
+                    
+                    // Clic en dehors du modal = annulation
+                    overlay.addEventListener('click', (e) => {
+                        if (e.target === overlay) {
+                            document.body.removeChild(overlay);
+                            resolve(false);
+                        }
+                    });
+                });
+            }
+            
+            // ==========================================
+            // GESTION DES TABLES
+            // ==========================================
+            
+            /**
+             * Arrête la session d'entraînement en cours
+             */
+            stopTrainingSession() {
+                // Arrêter le timer si en cours
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+                
+                // Réinitialiser l'item en cours
+                this.currentItem = null;
+                
+                // Réinitialiser le temps de départ
+                this.startTime = null;
+            }
+            
+            addTable() {
+                const tableNumber = parseInt(document.getElementById('tableSelect').value);
+                
+                // Vérifier si la table existe déjà
+                const existingItems = this.storage.getItems(this.currentUser.id);
+                const tableExists = existingItems.some(item => item.operand1 === tableNumber);
+                
+                if (tableExists) {
+                    alert(`La table de ${tableNumber} existe déjà !`);
+                    return;
+                }
+                
+                // Créer tous les items de la table (1 à 10)
+                for (let i = 1; i <= 10; i++) {
+                    const item = new Item(this.currentUser.id, tableNumber, i);
+                    this.storage.addItem(item);
+                }
+                
+                this.showConfetti();
+                this.renderTablesList();
+                
+                // Déclencher la sauvegarde
+                this.triggerAutoSave();
+            }
+            
+            renderTablesList() {
+                const items = this.storage.getItems(this.currentUser.id);
+                
+                // Regrouper par table
+                const tables = {};
+                items.forEach(item => {
+                    if (!tables[item.operand1]) {
+                        tables[item.operand1] = [];
+                    }
+                    tables[item.operand1].push(item);
+                });
+                
+                const tablesList = document.getElementById('tablesList');
+                
+                if (Object.keys(tables).length === 0) {
+                    tablesList.innerHTML = '<p style="text-align: center; color: var(--text-light); padding: var(--space-lg);">Aucune table ajoutée. Commence par en ajouter une ci-dessus !</p>';
+                    return;
+                }
+                
+                tablesList.innerHTML = '<ul class="table-list">' + Object.keys(tables)
+                    .sort((a, b) => a - b)
+                    .map(tableNum => {
+                        const tableItems = tables[tableNum];
+                        const masteredCount = tableItems.filter(item => item.box >= 4).length;
+                        const totalCount = tableItems.length;
+                        const progressPercent = (masteredCount / totalCount) * 100;
+                        
+                        return `
+                            <li class="table-item">
+                                <div class="table-info">
+                                    <div class="table-name">Table de ${tableNum}</div>
+                                    <div class="table-progress">
+                                        ${masteredCount} / ${totalCount} maîtrisés
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: ${progressPercent}%"></div>
+                                    </div>
+                                </div>
+                                <button class="btn-outline" onclick="app.deleteTable(${tableNum})" style="padding: var(--space-xs) var(--space-sm); font-size: 0.9rem;">
+                                    Supprimer
+                                </button>
+                            </li>
+                        `;
+                    }).join('') + '</ul>';
+            }
+            
+            deleteTable(tableNumber) {
+                if (confirm(`Supprimer la table de ${tableNumber} et toutes ses données ?`)) {
+                    this.storage.deleteItemsByTable(this.currentUser.id, tableNumber);
+                    this.renderTablesList();
+                    
+                    // Déclencher la sauvegarde
+                    this.triggerAutoSave();
+                }
+            }
+            
+            // ==========================================
+            // ENTRAÎNEMENT
+            // ==========================================
+            
+            loadNextItem() {
+                const dueItems = this.leitner.getItemsDueForReview(this.currentUser.id);
+                
+                document.getElementById('remainingCount').textContent = dueItems.length;
+                
+                if (dueItems.length === 0) {
+                    document.getElementById('trainingContent').classList.add('hidden');
+                    document.getElementById('noItemsMessage').classList.remove('hidden');
+                    return;
+                }
+                
+                document.getElementById('trainingContent').classList.remove('hidden');
+                document.getElementById('noItemsMessage').classList.add('hidden');
+                
+                this.currentItem = this.leitner.getNextItem(this.currentUser.id);
+                
+                if (this.currentItem) {
+                    document.getElementById('operationDisplay').textContent = this.currentItem.operation;
+                    document.getElementById('answerInput').value = '';
+                    document.getElementById('answerInput').focus();
+                    
+                    this.startTimer();
+                }
+            }
+            
+            startTimer() {
+                this.startTime = Date.now();
+                const timerFill = document.getElementById('timerFill');
+                
+                // Reset
+                timerFill.style.width = '100%';
+                
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                }
+                
+                this.timerInterval = setInterval(() => {
+                    const elapsed = Date.now() - this.startTime;
+                    const remaining = Math.max(0, this.timeLimit - elapsed);
+                    const percent = (remaining / this.timeLimit) * 100;
+                    
+                    timerFill.style.width = percent + '%';
+                    
+                    if (remaining === 0) {
+                        clearInterval(this.timerInterval);
+                        this.submitAnswer(true); // timeout = mauvaise réponse
+                    }
+                }, 100);
+            }
+            
+            submitAnswer(timeout = false) {
+                if (!this.currentItem) return;
+                
+                clearInterval(this.timerInterval);
+                
+                const responseTime = Date.now() - this.startTime;
+                const userAnswer = parseInt(document.getElementById('answerInput').value);
+                
+                // Si timeout MAIS réponse correcte saisie → compter comme correct
+                const isAnswerCorrect = userAnswer === this.currentItem.correctAnswer;
+                const correct = isAnswerCorrect; // Même si timeout, si réponse correcte = validé
+                
+                // Enregistrer la tentative
+                this.leitner.recordAnswer(this.currentItem, correct, responseTime);
+                
+                // Feedback visuel
+                this.showFeedback(correct);
+                
+                // Déclencher la sauvegarde automatique
+                this.triggerAutoSave();
+                
+                // Attendre un peu avant de charger le suivant
+                setTimeout(() => {
+                    this.updateLeitnerBoxesDisplay();
+                    this.loadNextItem();
+                }, 1000);
+            }
+            
+            showFeedback(correct) {
+                const feedback = document.getElementById('feedback');
+                feedback.textContent = correct ? '✓' : '✗';
+                feedback.className = 'feedback show ' + (correct ? 'correct' : 'incorrect');
+                
+                if (correct) {
+                    this.showConfetti();
+                }
+                
+                setTimeout(() => {
+                    feedback.classList.remove('show');
+                }, 600);
+            }
+            
+            updateLeitnerBoxesDisplay() {
+                const distribution = this.leitner.getItemsByBox(this.currentUser.id);
+                const currentBox = this.currentItem ? this.currentItem.box : 0;
+                
+                const labels = {
+                    1: 'Nouveau',
+                    2: 'En cours',
+                    3: 'Bon',
+                    4: 'Très bon',
+                    5: 'Maîtrisé'
+                };
+                
+                const display = document.getElementById('leitnerBoxesDisplay');
+                display.innerHTML = [1, 2, 3, 4, 5].map(boxNum => `
+                    <div class="leitner-box ${boxNum === currentBox ? 'active' : ''}">
+                        <span class="box-number">${boxNum}</span>
+                        <span class="box-count">${distribution[boxNum]} calculs</span>
+                        <span class="box-label">${labels[boxNum]}</span>
+                    </div>
+                `).join('');
+            }
+            
+            // ==========================================
+            // TABLEAU DE BORD
+            // ==========================================
+            
+            renderDashboard() {
+                const items = this.storage.getItems(this.currentUser.id);
+                
+                // Statistiques globales
+                const totalItems = items.length;
+                const totalAttempts = items.reduce((sum, item) => sum + item.totalAttempts, 0);
+                const totalSuccess = items.reduce((sum, item) => sum + item.successCount, 0);
+                const successRate = totalAttempts > 0 ? Math.round((totalSuccess / totalAttempts) * 100) : 0;
+                const masteredItems = items.filter(item => item.box >= 4).length;
+                
+                const statsDisplay = document.getElementById('statsDisplay');
+                statsDisplay.innerHTML = `
+                    <div class="stat-card">
+                        <span class="stat-value">${totalItems}</span>
+                        <span class="stat-label">Calculs enregistrés</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value">${masteredItems}</span>
+                        <span class="stat-label">Calculs maîtrisés</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value">${totalAttempts}</span>
+                        <span class="stat-label">Tentatives totales</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value">${successRate}%</span>
+                        <span class="stat-label">Taux de réussite</span>
+                    </div>
+                `;
+                
+                // Distribution par boîte
+                const distribution = this.leitner.getItemsByBox(this.currentUser.id);
+                const labels = {
+                    1: 'Nouveau',
+                    2: 'En cours',
+                    3: 'Bon',
+                    4: 'Très bon',
+                    5: 'Maîtrisé'
+                };
+                
+                const boxDisplay = document.getElementById('boxDistribution');
+                boxDisplay.innerHTML = [1, 2, 3, 4, 5].map(boxNum => `
+                    <div class="leitner-box">
+                        <span class="box-number">${boxNum}</span>
+                        <span class="box-count">${distribution[boxNum]} calculs</span>
+                        <span class="box-label">${labels[boxNum]}</span>
+                    </div>
+                `).join('');
+            }
+            
+            renderTeacherDashboard() {
+                const allUsers = this.storage.getUsers();
+                const students = allUsers.filter(u => u.type === 'student');
+                
+                if (students.length === 0) {
+                    document.getElementById('allStudentsStats').innerHTML = `
+                        <p style="text-align: center; color: var(--text-light); padding: var(--space-xl);">
+                            Aucun élève enregistré pour le moment.
+                        </p>
+                    `;
+                    return;
+                }
+                
+                const studentsData = students.map(student => {
+                    const items = this.storage.getItems(student.id);
+                    const totalItems = items.length;
+                    const totalAttempts = items.reduce((sum, item) => sum + item.totalAttempts, 0);
+                    const totalSuccess = items.reduce((sum, item) => sum + item.successCount, 0);
+                    const successRate = totalAttempts > 0 ? Math.round((totalSuccess / totalAttempts) * 100) : 0;
+                    const masteredItems = items.filter(item => item.box >= 4).length;
+                    const distribution = this.leitner.getItemsByBox(student.id);
+                    
+                    return {
+                        name: student.name,
+                        totalItems,
+                        masteredItems,
+                        totalAttempts,
+                        successRate,
+                        distribution
+                    };
+                });
+                
+                const labels = {
+                    1: 'Nouveau',
+                    2: 'En cours',
+                    3: 'Bon',
+                    4: 'Très bon',
+                    5: 'Maîtrisé'
+                };
+                
+                document.getElementById('allStudentsStats').innerHTML = studentsData.map(student => `
+                    <div class="card" style="margin-bottom: var(--space-lg);">
+                        <div style="display: flex; align-items: center; margin-bottom: var(--space-md);">
+                            <div class="user-avatar" style="margin-right: var(--space-md);">
+                                ${student.name.charAt(0).toUpperCase()}
+                            </div>
+                            <h3 style="color: var(--primary); margin: 0;">${student.name}</h3>
+                        </div>
+                        
+                        <div class="stats-grid" style="margin-bottom: var(--space-md);">
+                            <div class="stat-card">
+                                <span class="stat-value">${student.totalItems}</span>
+                                <span class="stat-label">Calculs</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-value">${student.masteredItems}</span>
+                                <span class="stat-label">Maîtrisés</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-value">${student.totalAttempts}</span>
+                                <span class="stat-label">Tentatives</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-value">${student.successRate}%</span>
+                                <span class="stat-label">Réussite</span>
+                            </div>
+                        </div>
+                        
+                        <h4 style="color: var(--primary); margin-bottom: var(--space-sm); font-size: 1rem;">
+                            Répartition par boîte
+                        </h4>
+                        <div class="leitner-boxes">
+                            ${[1, 2, 3, 4, 5].map(boxNum => `
+                                <div class="leitner-box" style="min-width: 60px;">
+                                    <span class="box-number" style="font-size: 1.5rem;">${boxNum}</span>
+                                    <span class="box-count" style="font-size: 0.8rem;">${student.distribution[boxNum]}</span>
+                                    <span class="box-label" style="font-size: 0.7rem;">${labels[boxNum]}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            // ==========================================
+            // EFFETS VISUELS
+            // ==========================================
+            
+            showConfetti() {
+                const colors = ['#2d5a3d', '#d97236', '#e8b84d', '#6eb87f'];
+                
+                for (let i = 0; i < 30; i++) {
+                    setTimeout(() => {
+                        const confetti = document.createElement('div');
+                        confetti.className = 'confetti';
+                        confetti.style.left = Math.random() * 100 + 'vw';
+                        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                        confetti.style.animation = `confettiFall ${2 + Math.random() * 2}s linear forwards`;
+                        confetti.style.animationDelay = Math.random() * 0.3 + 's';
+                        
+                        document.body.appendChild(confetti);
+                        
+                        setTimeout(() => confetti.remove(), 4000);
+                    }, i * 50);
+                }
+            }
+        }
+        
+        // ==========================================
+        // INITIALISATION
+        // ==========================================
+        
+        let app;
+        document.addEventListener('DOMContentLoaded', () => {
+            app = new MathLeitnerApp();
+            
+            // Enregistrer le Service Worker pour la PWA
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js')
+                        .then((registration) => {
+                            console.log('✓ Service Worker enregistré avec succès:', registration.scope);
+                            
+                            // Vérifier les mises à jour
+                            registration.addEventListener('updatefound', () => {
+                                const newWorker = registration.installing;
+                                console.log('⟳ Nouvelle version du Service Worker détectée');
+                                
+                                newWorker.addEventListener('statechange', () => {
+                                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                        // Nouvelle version disponible
+                                        if (confirm('Une nouvelle version est disponible ! Voulez-vous mettre à jour ?')) {
+                                            newWorker.postMessage({ type: 'SKIP_WAITING' });
+                                            window.location.reload();
+                                        }
+                                    }
+                                });
+                            });
+                        })
+                        .catch((error) => {
+                            console.error('✗ Erreur lors de l\'enregistrement du Service Worker:', error);
+                        });
+                    
+                    // Gérer les mises à jour du Service Worker
+                    let refreshing = false;
+                    navigator.serviceWorker.addEventListener('controllerchange', () => {
+                        if (!refreshing) {
+                            refreshing = true;
+                            window.location.reload();
+                        }
+                    });
+                });
+            }
+            
+            // Détecter si l'app est installée (PWA)
+            window.addEventListener('beforeinstallprompt', (e) => {
+                // Empêcher l'affichage automatique
+                e.preventDefault();
+                
+                // Stocker l'événement pour l'afficher plus tard
+                window.deferredPrompt = e;
+                
+                // Afficher un message subtil pour suggérer l'installation
+                setTimeout(() => {
+                    showInstallPrompt();
+                }, 3000);
+            });
+            
+            // Détecter si l'app a été installée
+            window.addEventListener('appinstalled', () => {
+                console.log('✓ MathLeitner a été installé avec succès !');
+                window.deferredPrompt = null;
+            });
+        });
+        
+        /**
+         * Affiche une suggestion d'installation PWA
+         */
+        function showInstallPrompt() {
+            if (!window.deferredPrompt) return;
+            
+            // Ne pas afficher si déjà en mode standalone
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                return;
+            }
+            
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                bottom: var(--space-md);
+                left: 50%;
+                transform: translateX(-50%);
+                background: white;
+                padding: var(--space-md) var(--space-lg);
+                border-radius: 16px;
+                border: 2px solid var(--primary);
+                box-shadow: 0 8px 24px var(--shadow-soft);
+                z-index: 1002;
+                max-width: 90%;
+                animation: slideUp 0.3s var(--ease-bounce);
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-sm);
+                align-items: center;
+            `;
+            
+            notification.innerHTML = `
+                <div style="font-weight: 600; color: var(--primary); text-align: center;">
+                    📱 Installer MathLeitner
+                </div>
+                <div style="font-size: 0.9rem; color: var(--text-light); text-align: center;">
+                    Ajoutez l'app à votre écran d'accueil pour un accès rapide !
+                </div>
+                <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-xs);">
+                    <button onclick="installPWA()" style="
+                        background: var(--primary);
+                        color: white;
+                        border: none;
+                        padding: var(--space-xs) var(--space-md);
+                        border-radius: 8px;
+                        cursor: pointer;
+                        font-weight: 600;
+                        font-size: 0.9rem;
+                    ">
+                        Installer
+                    </button>
+                    <button onclick="this.closest('div').parentElement.remove()" style="
+                        background: transparent;
+                        color: var(--text-light);
+                        border: 1px solid var(--text-light);
+                        padding: var(--space-xs) var(--space-md);
+                        border-radius: 8px;
+                        cursor: pointer;
+                        font-size: 0.9rem;
+                    ">
+                        Plus tard
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Retirer automatiquement après 10 secondes
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.style.animation = 'fadeOut 0.3s var(--ease-smooth)';
+                    setTimeout(() => notification.remove(), 300);
+                }
+            }, 10000);
+        }
+        
+        /**
+         * Lance l'installation de la PWA
+         */
+        async function installPWA() {
+            if (!window.deferredPrompt) return;
+            
+            // Afficher le dialogue d'installation
+            window.deferredPrompt.prompt();
+            
+            // Attendre la réponse de l'utilisateur
+            const { outcome } = await window.deferredPrompt.userChoice;
+            
+            if (outcome === 'accepted') {
+                console.log('✓ Utilisateur a accepté l\'installation');
+            } else {
+                console.log('✗ Utilisateur a refusé l\'installation');
+            }
+            
+            // Réinitialiser la variable
+            window.deferredPrompt = null;
+            
+            // Retirer la notification
+            document.querySelectorAll('[style*="slideUp"]').forEach(el => el.remove());
+        }
+    </script>
+</body>
+</html>
