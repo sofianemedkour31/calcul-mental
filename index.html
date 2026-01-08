@@ -767,7 +767,7 @@
             background: rgba(255, 255, 255, 0.3);
         }
         
-        /* Indicateur de sauvegarde */
+        /* Indicateur de sauvegarde - MASQUÉ */
         .save-indicator {
             position: fixed;
             top: var(--space-md);
@@ -776,7 +776,7 @@
             padding: var(--space-sm) var(--space-md);
             border-radius: 50px;
             border: 2px solid;
-            display: flex;
+            display: none; /* MASQUÉ PAR DÉFAUT */
             align-items: center;
             gap: var(--space-xs);
             font-size: 0.9rem;
@@ -1950,59 +1950,21 @@
             // ==========================================
             
             /**
-             * Initialise l'indicateur de sauvegarde
+             * Initialise l'indicateur de sauvegarde (désactivé)
              */
             initSaveIndicator() {
+                // Indicateur masqué - fonction désactivée
                 const indicator = document.getElementById('saveIndicator');
-                const button = document.getElementById('saveIndicatorButton');
-                
-                // Afficher l'indicateur seulement si connecté
-                if (this.currentUser) {
-                    indicator.style.display = 'flex';
-                }
-                
-                // Gestionnaire de clic sur le bouton
-                button.addEventListener('click', async () => {
-                    if (!this.saveManager.isInitialized) {
-                        await this.initializeSave();
-                    } else {
-                        await this.manualSave();
-                    }
-                });
-                
-                this.updateSaveIndicator();
+                indicator.style.display = 'none';
             }
             
             /**
-             * Met à jour l'indicateur de sauvegarde
+             * Met à jour l'indicateur de sauvegarde (désactivé)
              */
             updateSaveIndicator() {
+                // Indicateur masqué - fonction désactivée
                 const indicator = document.getElementById('saveIndicator');
-                const text = document.getElementById('saveIndicatorText');
-                const button = document.getElementById('saveIndicatorButton');
-                
-                if (!this.currentUser) {
-                    indicator.style.display = 'none';
-                    return;
-                }
-                
-                indicator.style.display = 'flex';
-                
-                if (this.saveManager.isSaving) {
-                    indicator.className = 'save-indicator saving';
-                    text.textContent = 'Sauvegarde en cours...';
-                    button.style.display = 'none';
-                } else if (this.saveManager.isInitialized) {
-                    indicator.className = 'save-indicator active';
-                    text.textContent = 'Sauvegarde active';
-                    button.textContent = 'Sauvegarder';
-                    button.style.display = 'inline';
-                } else {
-                    indicator.className = 'save-indicator inactive';
-                    text.textContent = 'Non sauvegardé';
-                    button.textContent = 'Initialiser';
-                    button.style.display = 'inline';
-                }
+                indicator.style.display = 'none';
             }
             
             /**
@@ -2029,31 +1991,19 @@
             }
             
             /**
-             * Sauvegarde manuelle déclenchée par l'utilisateur
+             * Sauvegarde manuelle déclenchée par l'utilisateur (désactivée)
              */
             async manualSave() {
-                this.updateSaveIndicator();
-                const success = await this.saveManager.save();
-                
-                if (success) {
-                    this.showNotification('✓ Données sauvegardées', 'success');
-                } else {
-                    this.showNotification('✗ Erreur lors de la sauvegarde', 'error');
-                }
-                
-                this.updateSaveIndicator();
+                // Fonction désactivée - sauvegarde via localStorage uniquement
+                return true;
             }
             
             /**
-             * Sauvegarde automatique après une action
+             * Sauvegarde automatique après une action (désactivée)
              */
             async triggerAutoSave() {
-                if (this.saveManager.isInitialized) {
-                    // Sauvegarder de manière asynchrone sans bloquer l'interface
-                    this.saveManager.autoSave().then(success => {
-                        this.updateSaveIndicator();
-                    });
-                }
+                // Sauvegarde désactivée - les données sont dans localStorage
+                // Pas besoin de sauvegarde fichier automatique
             }
             
             /**
@@ -2161,9 +2111,6 @@
             showLogin() {
                 this.showScreen('loginScreen');
                 
-                // Masquer l'indicateur de sauvegarde sur l'écran de connexion
-                document.getElementById('saveIndicator').style.display = 'none';
-                
                 // Afficher l'indicateur si connecté en tant qu'enseignant
                 const teacherIndicator = document.getElementById('teacherModeIndicator');
                 const backButton = document.getElementById('backToTeacherMenu');
@@ -2194,9 +2141,6 @@
                     document.getElementById('studentMenu').classList.remove('hidden');
                     document.getElementById('teacherMenu').classList.add('hidden');
                 }
-                
-                // Mettre à jour l'indicateur de sauvegarde
-                this.updateSaveIndicator();
             }
             
             showTraining() {
